@@ -178,61 +178,46 @@ Open the following URL in your browser.
 
 Create a local owner account during the initial setup.
 
-### 6. Configure Credentials
+### 6. Import Workflows
 
-Create the following two credentials in n8n.
-
-#### Google Gemini API
-
-Create a Google Gemini (PaLM) API credential.
-
-| Parameter | Value |
-|---|---|
-| Host | https://generativelanguage.googleapis.com |
-| API Key | Your Gemini API key |
-
-#### PostgreSQL
-
-Create a Postgres credential.
-
-| Parameter | Value |
-|---|---|
-| Host | `postgres` |
-| Port | `5432` |
-| Database | Value of `POSTGRES_DB` |
-| User | Value of `POSTGRES_USER` |
-| Password | Value of `YOUR_POSTGRES_PASSWORD` |
-| SSL | Disable |
-
-> **Note:** The Database, User, and Password must match
-> `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`
-> in your local `.env` file.
-> 
-Use `postgres` as the hostname for communication within the
-Docker Compose network.
-
-Save and test both credentials.
-
-### 7. Import Workflows
-
-Create a new workflow in n8n and select **Import JSON**
-from the workflow menu.
-
-Import each of the following files into a separate workflow.
+Create two separate workflows in n8n using **Import JSON**.
 
 | Workflow | File |
 |---|---|
 | Quotation Entry | `workflows/Quotation Entry.json` |
 | Quotation Search | `workflows/Quotation Search.json` |
 
-After importing:
+### 7. Configure Credentials
 
-1. Assign the Google Gemini credential to the AI nodes.
-2. Assign the Postgres credential to all database nodes.
-3. Publish the Quotation Search workflow.
-4. Copy its production form URL.
-5. Update the search page redirect URL in Quotation Entry.
-6. Publish the Quotation Entry workflow.
+Open the corresponding nodes and select **Create new credential**.
+
+#### Google Gemini API
+
+| Parameter | Value |
+|---|---|
+| Host | `https://generativelanguage.googleapis.com` |
+| API Key | Your Gemini API key |
+
+#### PostgreSQL
+
+| Parameter | Value |
+|---|---|
+| Host | `postgres` |
+| Port | `5432` |
+| Database | `quotation` |
+| User | `quotation_user` |
+| Password | Your PostgreSQL password |
+| SSL | Disable |
+
+> Database, User, and Password must match your local `.env` file.
+
+Save and test both credentials. Reuse them across all relevant nodes.
+
+### 8. Publish Workflows
+
+1. Publish **Quotation Search** and copy its production form URL.
+2. Update the search page redirect URL in **Quotation Entry**.
+3. Publish **Quotation Entry**.
 
 Both workflows are now ready for use.
 
