@@ -1,0 +1,45 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Credentials and secrets
+credentials/
+secrets/
+*.pem
+*.key
+
+# n8n local data
+.n8n/
+n8n_data/
+
+# Database local data
+postgres_data/
+pgdata/
+*.sqlite
+*.sqlite3
+*.dump
+
+# Docker local data
+dockerdata/
+compose.override.yml
+
+# Logs and backups
+*.log
+logs/
+backups/
+
+# Python and testing
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# IDE configurations
+.vscode/
+.idea/
+*.code-workspace
+
+# System files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,356 @@
+{
+  "name": "Quotation Search",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Quotation Search",
+        "formDescription": "Search historical quotations and customer communications.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Search By",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Customer"
+                  },
+                  {
+                    "option": "Product"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Keyword",
+              "placeholder": "Enter customer or product information"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "buttonLabel": "Search",
+          "customCss": ":root {\n\t--font-family: 'Open Sans', sans-serif;\n\t--font-weight-normal: 400;\n\t--font-weight-bold: 600;\n\t--font-size-body: 12px;\n\t--font-size-label: 14px;\n\t--font-size-test-notice: 12px;\n\t--font-size-input: 14px;\n\t--font-size-header: 20px;\n\t--font-size-paragraph: 14px;\n\t--font-size-link: 12px;\n\t--font-size-error: 12px;\n\t--font-size-html-h1: 28px;\n\t--font-size-html-h2: 20px;\n\t--font-size-html-h3: 16px;\n\t--font-size-html-h4: 14px;\n\t--font-size-html-h5: 12px;\n\t--font-size-html-h6: 10px;\n\t--font-size-subheader: 14px;\n\n\t/* Colors */\n\t--color-background: #fbfcfe;\n\t--color-test-notice-text: #e6a23d;\n\t--color-test-notice-bg: #fefaf6;\n\t--color-test-notice-border: #f6dcb7;\n\t--color-card-bg: #ffffff;\n\t--color-card-border: #dbdfe7;\n\t--color-card-shadow: rgba(99, 77, 255, 0.06);\n\t--color-link: #7e8186;\n\t--color-header: #525356;\n\t--color-label: #555555;\n\t--color-input-border: #dbdfe7;\n\t--color-input-text: #71747A;\n\t--color-focus-border: rgb(90, 76, 194);\n\t--color-submit-btn-bg: #ff6d5a;\n\t--color-submit-btn-text: #ffffff;\n\t--color-error: #ea1f30;\n\t--color-required: #ff6d5a;\n\t--color-clear-button-bg: #7e8186;\n\t--color-html-text: #555;\n\t--color-html-link: #ff6d5a;\n\t--color-header-subtext: #7e8186;\n\t--color-n8n-logo-text: #191919;\n\n\t/* Border Radii */\n\t--border-radius-card: 8px;\n\t--border-radius-input: 6px;\n\t--border-radius-clear-btn: 50%;\n\t--card-border-radius: 8px;\n\n\t/* Spacing */\n\t--padding-container-top: 24px;\n\t--padding-card: 24px;\n\t--padding-test-notice-vertical: 12px;\n\t--padding-test-notice-horizontal: 24px;\n\t--margin-bottom-card: 16px;\n\t--padding-form-input: 12px;\n\t--card-padding: 24px;\n\t--card-margin-bottom: 16px;\n\n\t/* Dimensions */\n\t--container-width: 448px;\n\t--submit-btn-height: 48px;\n\t--checkbox-size: 18px;\n\n\t/* Others */\n\t--box-shadow-card: 0px 4px 16px 0px var(--color-card-shadow);\n\t--opacity-placeholder: 0.5;\n}\n/* Responsive form width */\n:root {\n  --container-width: min(95vw, 1200px);\n}\n\n/* Table layout */\ntable {\n  display: block;\n  width: 100%;\n  max-width: 100%;\n  overflow-x: auto;\n  border-collapse: collapse;\n  font-size: 13px;\n}\n\n/* Table header */\nth {\n  background-color: #f1f5f9;\n  color: #334155;\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n/* Table cells */\nth, td {\n  padding: 10px 12px;\n  text-align: left;\n  border-bottom: 1px solid #e2e8f0;\n  vertical-align: middle;\n}\n\n/* Prevent unwanted line breaks */\ntd {\n  white-space: nowrap;\n}\n\n/* Alternating row colours */\ntr:nth-child(even) {\n  background-color: #f8fafc;\n}\n\n/* Mouse hover effect */\ntr:hover {\n  background-color: #eef6ff;\n}"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f42f14a1-875a-42f7-8beb-ff5b2341e5e1",
+      "name": "Search Input",
+      "webhookId": "9c8fac22-d3db-4fd2-8748-d4c611d4acb4"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH params AS (\n    SELECT\n        $1::text AS search_by,\n        TRIM($2::text) AS keyword\n)\n\nSELECT\n    TO_CHAR(\n        cm.occurred_at,\n        'YYYY-MM-DD HH24:MI'\n    ) AS \"Date\",\n\n    c.company_name AS \"Customer\",\n\n    COALESCE(\n        cm.contact_person,\n        c.contact_person\n    ) AS \"Contact\",\n\n    cm.communication_type AS \"Type\",\n\n    COALESCE(\n        p.product_name,\n        ci.product_description\n    ) AS \"Product\",\n\n    p.product_model AS \"Model\",\n\n    ci.quantity AS \"Qty\",\n    ci.unit AS \"Unit\",\n\n    ci.target_price AS \"Target Price\",\n    ci.quoted_price AS \"Quoted Price\",\n    ci.currency AS \"Currency\",\n\n    cm.customer_intent AS \"Intent\"\n\nFROM customers c\n\nJOIN communications cm\n    ON c.customer_id = cm.customer_id\n\nLEFT JOIN communication_items ci\n    ON cm.communication_id = ci.communication_id\n\nLEFT JOIN products p\n    ON ci.product_id = p.product_id\n\nCROSS JOIN params s\n\nWHERE\n    s.keyword <> ''\n\n    AND (\n        (\n            s.search_by = 'Customer'\n\n            AND (\n                c.customer_id::text = s.keyword\n\n                OR LOWER(c.external_customer_id)\n                    = LOWER(s.keyword)\n\n                OR STRPOS(\n                    LOWER(c.company_name),\n                    LOWER(s.keyword)\n                ) > 0\n\n                OR STRPOS(\n                    LOWER(c.contact_person),\n                    LOWER(s.keyword)\n                ) > 0\n\n                OR EXISTS (\n                    SELECT 1\n                    FROM communications history\n                    WHERE history.customer_id = c.customer_id\n                    AND STRPOS(\n                        LOWER(history.contact_person),\n                        LOWER(s.keyword)\n                    ) > 0\n                )\n            )\n        )\n\n        OR\n\n        (\n            s.search_by = 'Product'\n\n            AND (\n                p.product_id::text = s.keyword\n\n                OR STRPOS(\n                    LOWER(p.product_name),\n                    LOWER(s.keyword)\n                ) > 0\n\n                OR STRPOS(\n                    LOWER(p.product_model),\n                    LOWER(s.keyword)\n                ) > 0\n            )\n        )\n    )\n\nORDER BY\n    cm.occurred_at DESC,\n    cm.communication_id DESC,\n    ci.item_id ASC;",
+        "options": {
+          "queryReplacement": "={{ [$json[\"Search By\"], $json[\"Keyword\"].trim()] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "866a55da-14ae-492b-a63c-d6000a752054",
+      "name": "Query Database",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "swlla5YsAHxv2dh7",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all()\n  .map(item => item.json)\n  .filter(row => Object.keys(row).length > 0);\n\nconst count = rows.length;\n\n// Escape HTML characters\nfunction escapeHtml(value) {\n  return String(value ?? '')\n    .replaceAll('&', '&amp;')\n    .replaceAll('<', '&lt;')\n    .replaceAll('>', '&gt;')\n    .replaceAll('\"', '&quot;')\n    .replaceAll(\"'\", '&#39;');\n}\n\nlet html = '';\n\nif (count === 0) {\n\n  html = '<p>No records found.</p>';\n\n} else {\n\n  const columns = Object.keys(rows[0]);\n\n  const header = columns\n    .map(col => `<th>${escapeHtml(col)}</th>`)\n    .join('');\n\n  const body = rows.map(row => {\n    const cells = columns\n      .map(col => `<td>${escapeHtml(row[col])\n        .replace(/\\r?\\n/g, '<br>')}</td>`)\n      .join('');\n\n    return `<tr>${cells}</tr>`;\n  }).join('');\n\n  html = `\n    <h3>Search Results</h3>\n    <p>${count} record(s) found.</p>\n    <table border=\"1\" cellpadding=\"6\">\n      <thead>\n        <tr>${header}</tr>\n      </thead>\n      <tbody>\n        ${body}\n      </tbody>\n    </table>\n  `;\n}\n\nreturn [\n  {\n    json: {\n      count,\n      html,\n      rows\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f1e05bff-f199-4969-a577-5563ca835ccd",
+      "name": "Format Results"
+    },
+    {
+      "parameters": {
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "html": "{{ $json.html }}\n\n\n"
+            },
+            {
+              "fieldLabel": "Export Results",
+              "fieldType": "dropdown",
+              "defaultValue": "Finish",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Finish"
+                  },
+                  {
+                    "option": "Export Excel"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Quotation History",
+          "buttonLabel": "Continue",
+          "customCss": ":root {\n\t--font-family: 'Open Sans', sans-serif;\n\t--font-weight-normal: 400;\n\t--font-weight-bold: 600;\n\t--font-size-body: 12px;\n\t--font-size-label: 14px;\n\t--font-size-test-notice: 12px;\n\t--font-size-input: 14px;\n\t--font-size-header: 20px;\n\t--font-size-paragraph: 14px;\n\t--font-size-link: 12px;\n\t--font-size-error: 12px;\n\t--font-size-html-h1: 28px;\n\t--font-size-html-h2: 20px;\n\t--font-size-html-h3: 16px;\n\t--font-size-html-h4: 14px;\n\t--font-size-html-h5: 12px;\n\t--font-size-html-h6: 10px;\n\t--font-size-subheader: 14px;\n\n\t/* Colors */\n\t--color-background: #fbfcfe;\n\t--color-test-notice-text: #e6a23d;\n\t--color-test-notice-bg: #fefaf6;\n\t--color-test-notice-border: #f6dcb7;\n\t--color-card-bg: #ffffff;\n\t--color-card-border: #dbdfe7;\n\t--color-card-shadow: rgba(99, 77, 255, 0.06);\n\t--color-link: #7e8186;\n\t--color-header: #525356;\n\t--color-label: #555555;\n\t--color-input-border: #dbdfe7;\n\t--color-input-text: #71747A;\n\t--color-focus-border: rgb(90, 76, 194);\n\t--color-submit-btn-bg: #ff6d5a;\n\t--color-submit-btn-text: #ffffff;\n\t--color-error: #ea1f30;\n\t--color-required: #ff6d5a;\n\t--color-clear-button-bg: #7e8186;\n\t--color-html-text: #555;\n\t--color-html-link: #ff6d5a;\n\t--color-header-subtext: #7e8186;\n\t--color-n8n-logo-text: #191919;\n\n\t/* Border Radii */\n\t--border-radius-card: 8px;\n\t--border-radius-input: 6px;\n\t--border-radius-clear-btn: 50%;\n\t--card-border-radius: 8px;\n\n\t/* Spacing */\n\t--padding-container-top: 24px;\n\t--padding-card: 24px;\n\t--padding-test-notice-vertical: 12px;\n\t--padding-test-notice-horizontal: 24px;\n\t--margin-bottom-card: 16px;\n\t--padding-form-input: 12px;\n\t--card-padding: 24px;\n\t--card-margin-bottom: 16px;\n\n\t/* Dimensions */\n\t--container-width: 448px;\n\t--submit-btn-height: 48px;\n\t--checkbox-size: 18px;\n\n\t/* Others */\n\t--box-shadow-card: 0px 4px 16px 0px var(--color-card-shadow);\n\t--opacity-placeholder: 0.5;\n}\n/* Responsive form width */\n:root {\n  --container-width: min(95vw, 1200px);\n}\n\n/* Table layout */\ntable {\n  display: block;\n  width: 100%;\n  max-width: 100%;\n  overflow-x: auto;\n  border-collapse: collapse;\n  font-size: 13px;\n}\n\n/* Table header */\nth {\n  background-color: #f1f5f9;\n  color: #334155;\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n/* Table cells */\nth, td {\n  padding: 10px 12px;\n  text-align: left;\n  border-bottom: 1px solid #e2e8f0;\n  vertical-align: middle;\n}\n\n/* Prevent unwanted line breaks */\ntd {\n  white-space: nowrap;\n}\n\n/* Alternating row colours */\ntr:nth-child(even) {\n  background-color: #f8fafc;\n}\n\n/* Mouse hover effect */\ntr:hover {\n  background-color: #eef6ff;\n}"
+        }
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        672,
+        0
+      ],
+      "id": "5d133067-d51b-414d-86ad-74389f4e745c",
+      "name": "Display Results",
+      "webhookId": "56c76e2a-f4bc-4431-92f7-5226ac890b5e"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json[\"Export Results\"] }}",
+                    "rightValue": "Finish",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bcec6fab-31b7-4508-82e9-776261bd7a43"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Finish"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "be8af56d-07da-467d-9a95-0ac3d884f295",
+                    "leftValue": "={{ $json[\"Export Results\"] }}",
+                    "rightValue": "Export Excel",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Excel"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "1b1e7f8b-8797-42a6-99c6-9edf233aa760",
+      "name": "Export Selection"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Search Completed",
+        "completionMessage": "You may close this page.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "7eca3b2a-9e9c-419c-b1e7-ac8d9e989592",
+      "name": "Finish Search",
+      "webhookId": "0c0e89f0-e644-4742-bca7-533ac88aee13"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('Format Results').first().json.rows;\n\nreturn rows.map(row => ({\n  json: row\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        32
+      ],
+      "id": "166e6695-b410-484a-82a6-d504ea8ea96c",
+      "name": "Restore Rows"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "={{ 'Search Result_Quotation_' + $now.toFormat('yyyyMMdd_HHmmss') + '.xlsx' }}",
+          "headerRow": true,
+          "sheetName": "Search Result_Quotations"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1312,
+        32
+      ],
+      "id": "23e1b6f5-8989-405d-9521-6fb3b4d77092",
+      "name": "Generate Excel"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "returnBinary",
+        "completionTitle": "Download Complete",
+        "completionMessage": "You can now close this window.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1536,
+        32
+      ],
+      "id": "eb264ad7-2348-439d-9bf2-eabb7bfad7ac",
+      "name": "Download Excel",
+      "webhookId": "6b2613a3-0aec-4b8a-8066-f640325832fa"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Search Input": {
+      "main": [
+        [
+          {
+            "node": "Query Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Database": {
+      "main": [
+        [
+          {
+            "node": "Format Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Results": {
+      "main": [
+        [
+          {
+            "node": "Display Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Display Results": {
+      "main": [
+        [
+          {
+            "node": "Export Selection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Selection": {
+      "main": [
+        [
+          {
+            "node": "Finish Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Restore Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Rows": {
+      "main": [
+        [
+          {
+            "node": "Generate Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Excel": {
+      "main": [
+        [
+          {
+            "node": "Download Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0b916556-4ec4-40bb-9a8f-6d591f4b252c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eb0d511d9f3956ae80ff04511d26b584a7112014411b7c346e0564dfaba967ab"
+  },
+  "nodeGroups": [],
+  "id": "qkPhFKUMMd7U8rQZ",
+  "tags": []
+}
